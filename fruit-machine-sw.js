@@ -1,5 +1,5 @@
 // Service worker for the fruit machine PWA — caches everything for offline play.
-var CACHE = 'fruit-machine-v1';
+var CACHE = 'fruit-machine-v2';
 var ASSETS = [
   './',
   './index.html',
