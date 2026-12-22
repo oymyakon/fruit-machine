@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#14110f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="fruit-machine.webmanifest">
+<link rel="icon" href="icons/fruit-machine-192.png">
+<link rel="apple-touch-icon" href="icons/fruit-machine-180.png">
+<title>Lucky 15 Fruit Machine</title>
+<style>
+  :root {
+    --bg: #14110f;
+    --panel: #221d18;
+    --gold: #f5c542;
+    --gold-dim: #b8912f;
+    --cream: #f4ead5;
+    --green: #4caf7d;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.8rem;
+    background:
+      radial-gradient(ellipse at top, #2a2118 0%, var(--bg) 60%);
+    color: var(--cream);
+    font-family: Georgia, 'Times New Roman', serif;
+    padding: 2rem 1rem;
+  }
+
+  .machine {
+    background: linear-gradient(180deg, #2e2620, var(--panel));
+    border: 4px solid var(--gold-dim);
+    border-radius: 32px;
+    padding: 2.6rem 3rem 3rem;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.8rem;
+    width: min(720px, 96vw);
+  }
+
+  .reels {
+    display: flex;
+    gap: 1.3rem;
+  }
+
+  .reel {
+    width: clamp(130px, 27vw, 190px);
+    height: clamp(130px, 27vw, 190px);
+    background: linear-gradient(180deg, #0d0b09, #1c1712 50%, #0d0b09);
+    border: 3px solid #4a3f30;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 8px 22px rgba(0, 0, 0, 0.8);
+    transition: box-shadow 0.3s, border-color 0.3s, transform 0.15s;
+    user-select: none;
+  }
+
+  .reel svg {
+    width: 76%;
+    height: 76%;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55));
+    pointer-events: none;
+  }
+
+  .reel.spinning {
+    border-color: var(--gold);
+    animation: shake 0.1s infinite;
+  }
+
+  .reel.winner {
+    border-color: var(--gold);
+    box-shadow: 0 0 32px rgba(245, 197, 66, 0.55), inset 0 8px 22px rgba(0, 0, 0, 0.8);
+    transform: scale(1.06);
+  }
+
+  @keyframes shake {
+    0% { transform: translateY(-2px); }
+    50% { transform: translateY(2px); }
+    100% { transform: translateY(-2px); }
+  }
+
+  .message {
+    min-height: 2.6rem;
+    font-size: 1.6rem;
+    font-weight: bold;
+    text-align: center;
+    color: var(--green);
+    transition: opacity 0.2s;
+  }
+
+  .message.jackpot {
+    color: var(--gold);
+    font-size: 1.9rem;
+    text-shadow: 0 0 18px rgba(245, 197, 66, 0.6);
+  }
+
+  .stats {
+    display: flex;
+    gap: 3.5rem;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .stat {
+    text-align: center;
+  }
+
+  .stat .label {
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: #a99f8a;
+  }
+
+  .stat .value {
+    font-size: 2rem;
+    font-weight: bold;
+    color: var(--cream);
+    font-variant-numeric: tabular-nums;
+  }
+
+  #total-won { color: var(--gold); }
+
+  button.spin {
+    font-family: inherit;
+    font-size: 1.7rem;
+    font-weight: bold;
+    letter-spacing: 0.1em;
+    padding: 1.1rem 4.5rem;
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    color: #241a05;
+    background: linear-gradient(180deg, #ffe08a, var(--gold) 45%, var(--gold-dim));
+    box-shadow: 0 7px 0 #7a5f1c, 0 12px 28px rgba(0, 0, 0, 0.5);
+    transition: transform 0.08s, box-shadow 0.08s, filter 0.2s;
+  }
+
+  button.spin:hover:not(:disabled) { filter: brightness(1.08); }
+
+  button.spin:active:not(:disabled) {
+    transform: translateY(5px);
+    box-shadow: 0 2px 0 #7a5f1c, 0 7px 16px rgba(0, 0, 0, 0.5);
+  }
+
+  button.spin:disabled {
+    filter: grayscale(0.7) brightness(0.7);
+    cursor: not-allowed;
+  }
+
+  .final-banner {
+    display: none;
+    background: linear-gradient(180deg, #3a2f14, #241d0c);
+    border: 3px solid var(--gold);
+    border-radius: 20px;
+    padding: 1.6rem 2.8rem;
+    text-align: center;
+    box-shadow: 0 0 46px rgba(245, 197, 66, 0.35);
+    animation: pop 0.5s ease-out;
+  }
+
+  .final-banner.show { display: block; }
+
+  .final-banner h2 {
+    color: var(--gold);
+    font-size: 2.3rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .final-banner p { font-size: 1.2rem; }
+
+  .final-banner .banner-note {
+    margin-top: 0.6rem;
+    font-style: italic;
+    color: #a99f8a;
+  }
+
+  @keyframes pop {
+    0% { transform: scale(0.7); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* Falling £50 notes */
+  .note-fall {
+    position: fixed;
+    top: -16vh;
+    z-index: 50;
+    pointer-events: none;
+    animation: note-fall var(--fall-duration, 5s) linear var(--fall-delay, 0s) forwards;
+  }
+
+  .note-inner {
+    display: block;
+    animation: note-sway var(--sway-duration, 1.6s) ease-in-out infinite alternate;
+  }
+
+  .note-inner svg {
+    display: block;
+    width: 100%;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4));
+  }
+
+  @keyframes note-fall {
+    to { transform: translateY(132vh); }
+  }
+
+  @keyframes note-sway {
+    from { transform: translateX(calc(var(--sway, 30px) * -1)) rotate(calc(var(--tilt, 25deg) * -1)); }
+    to { transform: translateX(var(--sway, 30px)) rotate(var(--tilt, 25deg)); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Reel symbols -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="sym-cherry" viewBox="0 0 100 100">
+      <path d="M52 14 C 47 30, 40 46, 31 58" stroke="#3d8b37" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M52 14 C 57 30, 62 42, 68 52" stroke="#3d8b37" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M52 14 C 62 6, 75 8, 82 17 C 74 24, 60 24, 52 14 Z" fill="#4caf50"/>
+      <circle cx="30" cy="70" r="18" fill="#c1121f"/>
+      <circle cx="69" cy="64" r="18" fill="#e63946"/>
+      <ellipse cx="23" cy="63" rx="5.5" ry="3.5" fill="#ff8a80" opacity="0.85" transform="rotate(-30 23 63)"/>
+      <ellipse cx="62" cy="57" rx="5.5" ry="3.5" fill="#ff8a80" opacity="0.85" transform="rotate(-30 62 57)"/>
+    </symbol>
+
+    <symbol id="sym-lemon" viewBox="0 0 100 100">
+      <circle cx="17" cy="52" r="8" fill="#f0c929"/>
+      <circle cx="83" cy="48" r="8" fill="#f0c929"/>
+      <ellipse cx="50" cy="50" rx="35" ry="25" fill="#ffd93b" transform="rotate(-8 50 50)"/>
+      <ellipse cx="42" cy="42" rx="16" ry="8" fill="#ffec8a" opacity="0.9" transform="rotate(-14 42 42)"/>
+      <path d="M50 24 C 56 12, 68 10, 76 16 C 70 24, 58 27, 50 24 Z" fill="#4caf50"/>
+    </symbol>
+
+    <symbol id="sym-orange" viewBox="0 0 100 100">
+      <circle cx="50" cy="56" r="32" fill="#ff9f1c"/>
+      <path d="M50 56 m-32 0 a32 32 0 0 1 64 0" fill="#fb8b1e" opacity="0.55"/>
+      <ellipse cx="38" cy="44" rx="11" ry="7" fill="#ffc15e" opacity="0.9" transform="rotate(-24 38 44)"/>
+      <rect x="47" y="16" width="6" height="12" rx="3" fill="#7a4a1f"/>
+      <path d="M52 22 C 60 12, 73 12, 80 19 C 73 26, 60 28, 52 22 Z" fill="#4caf50"/>
+    </symbol>
+
+    <symbol id="sym-grapes" viewBox="0 0 100 100">
+      <rect x="47" y="10" width="6" height="16" rx="3" fill="#7a4a1f"/>
+      <path d="M52 16 C 60 6, 74 6, 82 14 C 74 21, 60 22, 52 16 Z" fill="#4caf50"/>
+      <g fill="#8e44ad">
+        <circle cx="35" cy="38" r="11"/><circle cx="50" cy="34" r="11"/><circle cx="65" cy="38" r="11"/>
+        <circle cx="28" cy="54" r="11"/><circle cx="43" cy="52" r="11"/><circle cx="58" cy="52" r="11"/><circle cx="72" cy="54" r="11"/>
+        <circle cx="36" cy="70" r="11"/><circle cx="51" cy="70" r="11"/><circle cx="65" cy="70" r="11"/>
+        <circle cx="44" cy="85" r="10"/><circle cx="58" cy="85" r="10"/>
+      </g>
+      <g fill="#b577d9" opacity="0.85">
+        <circle cx="32" cy="34" r="3.5"/><circle cx="47" cy="30" r="3.5"/><circle cx="62" cy="34" r="3.5"/>
+        <circle cx="25" cy="50" r="3.5"/><circle cx="40" cy="48" r="3.5"/><circle cx="55" cy="48" r="3.5"/>
+      </g>
+    </symbol>
+
+    <symbol id="sym-melon" viewBox="0 0 100 100">
+      <path d="M8 34 A42 42 0 0 0 92 34 Z" fill="#2e8b57"/>
+      <path d="M15 34 A35 35 0 0 0 85 34 Z" fill="#f1faee"/>
+      <path d="M21 34 A29 29 0 0 0 79 34 Z" fill="#e63946"/>
+      <g fill="#2b2b2b">
+        <ellipse cx="38" cy="46" rx="2.6" ry="4"/>
+        <ellipse cx="50" cy="52" rx="2.6" ry="4"/>
+        <ellipse cx="62" cy="46" rx="2.6" ry="4"/>
+        <ellipse cx="44" cy="62" rx="2.4" ry="3.6"/>
+        <ellipse cx="57" cy="62" rx="2.4" ry="3.6"/>
+      </g>
+    </symbol>
+
+    <symbol id="sym-bell" viewBox="0 0 100 100">
+      <rect x="42" y="10" width="16" height="11" rx="5" fill="#d4a017"/>
+      <path d="M50 20 C 35 20, 29 34, 29 50 C 29 64, 23 70, 18 75 L 82 75 C 77 70, 71 64, 71 50 C 71 34, 65 20, 50 20 Z" fill="#f5c542"/>
+      <path d="M18 75 L 82 75 L 82 80 C 82 83, 79 84, 76 84 L 24 84 C 21 84, 18 83, 18 80 Z" fill="#d4a017"/>
+      <circle cx="50" cy="88" r="7" fill="#b8860b"/>
+      <ellipse cx="40" cy="42" rx="6" ry="14" fill="#ffe08a" opacity="0.8" transform="rotate(-8 40 42)"/>
+    </symbol>
+
+    <symbol id="sym-star" viewBox="0 0 100 100">
+      <polygon points="50,10 62,38 92,39 68,58 77,88 50,70 23,88 32,58 8,39 38,38"
+               fill="#f5c542" stroke="#d4a017" stroke-width="3" stroke-linejoin="round"/>
+      <polygon points="50,22 57,38 74,39 60,49 65,66 50,56"
+               fill="#ffe08a" opacity="0.85"/>
+    </symbol>
+
+    <symbol id="sym-seven" viewBox="0 0 100 100">
+      <text x="50" y="82" text-anchor="middle" font-family="'Arial Black', Arial, sans-serif"
+            font-weight="900" font-size="86" fill="#e63946" stroke="#8b0000"
+            stroke-width="3" paint-order="stroke">7</text>
+      <text x="46" y="76" text-anchor="middle" font-family="'Arial Black', Arial, sans-serif"
+            font-weight="900" font-size="86" fill="#ff8a80" opacity="0.35">7</text>
+    </symbol>
+
+    <symbol id="sym-note" viewBox="0 0 120 64">
+      <rect x="2" y="2" width="116" height="60" rx="6" fill="#b03a2e"/>
+      <rect x="8" y="8" width="104" height="48" rx="4" fill="none" stroke="#e6b0aa" stroke-width="2"/>
+      <ellipse cx="60" cy="32" rx="24" ry="19" fill="#e6b0aa" opacity="0.45"/>
+      <circle cx="22" cy="32" r="9" fill="#e6b0aa" opacity="0.35"/>
+      <circle cx="98" cy="32" r="9" fill="#e6b0aa" opacity="0.35"/>
+      <text x="60" y="41" text-anchor="middle" font-family="Georgia, serif"
+            font-weight="bold" font-size="24" fill="#ffffff">£50</text>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="machine">
+  <div class="reels">
+    <div class="reel" id="reel-0"></div>
+    <div class="reel" id="reel-1"></div>
+    <div class="reel" id="reel-2"></div>
+  </div>
+
+  <div class="message" id="message">Press SPIN to play!</div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="label">Spin</div>
+      <div class="value"><span id="spin-count">0</span> / 15</div>
+    </div>
+    <div class="stat">
+      <div class="label">Total Won</div>
+      <div class="value" id="total-won">£0</div>
+    </div>
+  </div>
+
+  <button class="spin" id="spin-btn">SPIN</button>
+</div>
+
+<div class="final-banner" id="final-banner">
+  <h2>🎉 JACKPOT COMPLETE! 🎉</h2>
+  <p>You have won <strong>£15,000</strong> from Mum and Dad</p>
+  <p class="banner-note">Please spend wisely</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var TOTAL_SPINS = 15;
+  var TOTAL_PRIZE = 15000;      // £15,000 paid out across the 15 spins
+  var SYMBOLS = ['cherry', 'lemon', 'orange', 'grapes', 'melon', 'bell', 'star', 'seven'];
+
+  var reels = [
+    document.getElementById('reel-0'),
+    document.getElementById('reel-1'),
+    document.getElementById('reel-2')
+  ];
+  var spinBtn = document.getElementById('spin-btn');
+  var messageEl = document.getElementById('message');
+  var spinCountEl = document.getElementById('spin-count');
+  var totalWonEl = document.getElementById('total-won');
+  var finalBanner = document.getElementById('final-banner');
+
+  var spinCount = 0;
+  var totalWon = 0;
+  var spinning = false;
+  var schedule = [];   // schedule[i] = £ won on spin i (0 = losing spin)
+
+  function formatGBP(n) {
+    return '£' + n.toLocaleString('en-GB');
+  }
+
+  // Build a random payout schedule: exactly TOTAL_SPINS entries, summing to
+  // TOTAL_PRIZE. A random set of spins win small-ish amounts, and the final
+  // (15th) spin always wins — it's the guaranteed jackpot finish.
+  function buildSchedule() {
+    var winSpins = {};
+    var numEarlyWins = 5 + Math.floor(Math.random() * 4); // 5–8 wins before the last spin
+    while (Object.keys(winSpins).length < numEarlyWins) {
+      winSpins[Math.floor(Math.random() * (TOTAL_SPINS - 1))] = true;
+    }
+    winSpins[TOTAL_SPINS - 1] = true; // final spin always wins
+
+    var indices = Object.keys(winSpins).map(Number).sort(function (a, b) { return a - b; });
+
+    // Random weights; the final spin gets a big weight so it's the climax.
+    var weights = indices.map(function (idx) {
+      return idx === TOTAL_SPINS - 1 ? 3 + Math.random() * 3 : 0.4 + Math.random();
+    });
+    var weightSum = weights.reduce(function (a, b) { return a + b; }, 0);
+
+    // Convert to £ amounts in multiples of £25.
+    var amounts = weights.map(function (w) {
+      return Math.max(25, Math.round((w / weightSum) * TOTAL_PRIZE / 25) * 25);
+    });
+
+    // Fix rounding drift on the final spin so the total is exactly £15,000.
+    var sum = amounts.reduce(function (a, b) { return a + b; }, 0);
+    amounts[amounts.length - 1] += TOTAL_PRIZE - sum;
+
+    var result = new Array(TOTAL_SPINS).fill(0);
+    indices.forEach(function (spinIdx, i) {
+      result[spinIdx] = amounts[i];
+    });
+    return result;
+  }
+
+  function symbolSVG(name) {
+    return '<svg viewBox="0 0 100 100"><use href="#sym-' + name + '"></use></svg>';
+  }
+
+  function randomSymbol() {
+    return SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+  }
+
+  // Pick a losing combination (not all three the same).
+  function losingCombo() {
+    var a = randomSymbol(), b = randomSymbol(), c = randomSymbol();
+    while (a === b && b === c) {
+      c = randomSymbol();
+    }
+    return [a, b, c];
+  }
+
+  // Pick a winning combo — bigger wins use rarer symbols.
+  function winningCombo(amount) {
+    var sym;
+    if (amount >= 3000) sym = 'seven';
+    else if (amount >= 1500) sym = 'star';
+    else if (amount >= 750) sym = 'bell';
+    else sym = SYMBOLS[Math.floor(Math.random() * 5)]; // common fruit for small wins
+    return [sym, sym, sym];
+  }
+
+  function updateStats() {
+    spinCountEl.textContent = spinCount;
+    totalWonEl.textContent = formatGBP(totalWon);
+  }
+
+  // Shower the screen with falling £50 notes.
+  function dropNotes(count) {
+    for (var i = 0; i < count; i++) {
+      var wrap = document.createElement('div');
+      wrap.className = 'note-fall';
+      wrap.style.left = (Math.random() * 94) + 'vw';
+      wrap.style.setProperty('--fall-duration', (4 + Math.random() * 4) + 's');
+      wrap.style.setProperty('--fall-delay', (Math.random() * 3) + 's');
+
+      var inner = document.createElement('div');
+      inner.className = 'note-inner';
+      inner.style.width = (60 + Math.random() * 55) + 'px';
+      inner.style.setProperty('--sway-duration', (1.1 + Math.random() * 1.4) + 's');
+      inner.style.setProperty('--sway', (20 + Math.random() * 45) + 'px');
+      inner.style.setProperty('--tilt', (15 + Math.random() * 35) + 'deg');
+      inner.innerHTML = '<svg viewBox="0 0 120 64"><use href="#sym-note"></use></svg>';
+
+      wrap.appendChild(inner);
+      document.body.appendChild(wrap);
+
+      (function (el) {
+        setTimeout(function () { el.remove(); }, 12000);
+      })(wrap);
+    }
+  }
+
+  function spin() {
+    if (spinning || spinCount >= TOTAL_SPINS) return;
+    spinning = true;
+    spinBtn.disabled = true;
+    messageEl.classList.remove('jackpot');
+    messageEl.textContent = 'Spinning…';
+    finalBanner.classList.remove('show');
+    reels.forEach(function (r) { r.classList.add('spinning'); r.classList.remove('winner'); });
+
+    var win = schedule[spinCount];
+    var outcome = win > 0 ? winningCombo(win) : losingCombo();
+
+    // Rapidly shuffle each reel, then stop them one after another.
+    var intervals = reels.map(function (reel, i) {
+      return setInterval(function () {
+        reel.innerHTML = symbolSVG(randomSymbol());
+      }, 70 + i * 20);
+    });
+
+    reels.forEach(function (reel, i) {
+      setTimeout(function () {
+        clearInterval(intervals[i]);
+        reel.innerHTML = symbolSVG(outcome[i]);
+        reel.classList.remove('spinning');
+        if (win > 0) reel.classList.add('winner');
+
+        // Last reel stopped — resolve the spin.
+        if (i === reels.length - 1) {
+          spinCount++;
+          totalWon += win;
+          updateStats();
+
+          if (spinCount === TOTAL_SPINS) {
+            messageEl.textContent = '🏆 FINAL SPIN WINS ' + formatGBP(win) + '!';
+            messageEl.classList.add('jackpot');
+            finalBanner.classList.add('show');
+            dropNotes(45);
+          } else if (win > 0) {
+            messageEl.textContent = '🎉 WINNER! +' + formatGBP(win);
+          } else {
+            messageEl.textContent = 'No luck — spin again!';
+          }
+
+          spinning = false;
+          spinBtn.disabled = spinCount >= TOTAL_SPINS;
+        }
+      }, 900 + i * 550);
+    });
+  }
+
+  function init() {
+    spinCount = 0;
+    totalWon = 0;
+    spinning = false;
+    schedule = buildSchedule();
+    spinBtn.disabled = false;
+    messageEl.textContent = 'Press SPIN to play!';
+    reels.forEach(function (r, i) {
+      r.classList.remove('winner', 'spinning');
+      r.innerHTML = symbolSVG(SYMBOLS[i]); // cherry, lemon, grapes to start
+    });
+    updateStats();
+  }
+
+  spinBtn.addEventListener('click', spin);
+
+  init(); // initialise schedule and stats
+
+  // Register the service worker so the game can be installed & played offline.
+  // (Only works over http(s) — not from a file:// double-click.)
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+    navigator.serviceWorker.register('fruit-machine-sw.js');
+  }
+})();
+</script>
+
+</body>
+</html>
